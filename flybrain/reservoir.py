@@ -262,13 +262,21 @@ class Readout:
         if kind not in ("ridge", "logistic"):
             raise ValueError('kind must be "ridge" or "logistic"')
         X = np.asarray(X)
-        if X.ndim == 2 and X.shape[0] == 0:
+        if X.ndim != 2:
+            raise ValueError(f"X must be a 2D (n_samples, n_features) array, got {X.ndim}D shape {X.shape}")
+        if X.shape[0] == 0:
             raise ValueError("X has no samples: cannot fit a readout on zero-row activity")
-        if X.ndim == 2 and X.shape[1] == 0:
+        if X.shape[1] == 0:
             raise ValueError("X has no feature columns: cannot fit a readout on zero-width activity")
+        y = np.asarray(y)
+        if y.ndim == 0 or len(y) != len(X):
+            raise ValueError(f"y must have one target row per sample in X ({len(X)}), got shape {y.shape}")
+        components = tuple(components)
+        lambdas = tuple(lambdas)
+        if not components or not lambdas:
+            raise ValueError("components and lambdas must each be non-empty")
         fit_fn = fit_logistic if kind == "logistic" else fit_ridge
         grid = [(k, lam) for k in components for lam in lambdas]
-        y = np.asarray(y)
         scores = {g: [] for g in grid}
         oof = {g: np.full((len(X),) + y.shape[1:], np.nan) for g in grid}
         pool = False
